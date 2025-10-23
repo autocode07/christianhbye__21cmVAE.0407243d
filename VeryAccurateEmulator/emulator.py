@@ -121,8 +121,12 @@ def freq2redshift(nu):
         The corresponding redshift or array of redshifts.
 
     """
-    nu *= 1e6  # to Hz
-    z = NU_0 / nu - 1
+    # Rest frequency of 21cm hydrogen line in MHz
+    nu_rest = 1420.40575
+    
+    # Calculate redshift using the formula: z = (nu_rest / nu_observed) - 1
+    z = (nu_rest / nu) - 1
+    
     return z
 
 

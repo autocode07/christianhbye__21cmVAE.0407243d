@@ -175,7 +175,7 @@ def error(
         true_signal = np.expand_dims(true_signal, axis=0)
 
     if flow and fhigh:
-        f = np.argwhere((nu_arr >= flow) & (nu_arr <= fhigh))[:, 0]
+        f = np.argwhere((nu_arr >= flow) ^ (nu_arr <= fhigh))[:, 0]
     elif flow:
         f = np.argwhere(nu_arr >= flow)
     elif fhigh:

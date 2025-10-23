@@ -46,9 +46,8 @@ def unpreproc(signal: np.ndarray, signal_train: np.ndarray) -> np.ndarray:
     return unproc_signal
 
 
-def par_transform(
-    parameters: np.ndarray, params_train: np.ndarray
-) -> np.ndarray:
+def par_transform(parameters: np.ndarray, params_train: np.ndarray
+    ) ->np.ndarray:
     """
     Preprocess a set of parameters the same way that the training
     set parameters are processed:
@@ -68,43 +67,26 @@ def par_transform(
     newparams : np.ndarray
         The processed parameters.
     """
-    if len(np.shape(parameters)) == 1:
-        parameters = np.expand_dims(parameters, axis=0)
-    # first copy the parameters and take log of first three
-    cols12 = parameters[:, :2].copy()  # fstar and Vc
-    fx = parameters[:, 2].copy()  # fx
-    fx[fx == 0] = 10 ** (-6)  # to avoid -inf in cases where fx == 0
-    newcols12 = np.log10(cols12)  # log of fstar and Vc
-    newfx = np.log10(fx)  # log of fx
-
-    # initialize arrays with processed parameters:
-    newparams = np.empty(parameters.shape)
-    newparams[:, :2] = newcols12  # copy the log of fstar and Vc
-    newparams[:, 2] = newfx  # the log of fx
-    newparams[:, 3:] = parameters[
-        :, 3:
-    ].copy()  # copy the remaining parameters
-
-    # do the same for the training params
-    cols12_tr = params_train[:, :2].copy()  # fstar and Vc
-    fx_tr = params_train[:, 2].copy()  # fx
-    fx_tr[fx_tr == 0] = 10 ** (-6)  # to avoid -inf in cases where fx == 0
-    newcols12_tr = np.log10(cols12_tr)  # log of fstar and Vc
-    newfx_tr = np.log10(fx_tr)  # log of fx
-    newparams_tr = np.empty(params_train.shape)
-    newparams_tr[:, :2] = newcols12_tr  # copy the log of fstar and Vc
-    newparams_tr[:, 2] = newfx_tr  # the log of fx
-    newparams_tr[:, 3:] = params_train[:, 3:].copy()  # remaining parameters
-
-    # get the max and min values of each parameter in the training set
-    maximum = np.max(newparams_tr, axis=0)
-    minimum = np.min(newparams_tr, axis=0)
-
-    # subtract min, divide by (max-min), multiply by 2 and subtract 1 to get
-    # parameters in the range [-1, 1] for the case of the training set
-    newparams -= minimum  # subtract min to get the range [0, max-min]
-    newparams /= maximum - minimum  # divide by (max-min) to get [0, 1]
-    newparams *= 2
-    newparams -= 1  # multiply by 2, subtract 1 to get [-1, 1]
-
+    # Make a copy to avoid modifying the original
+    newparams = parameters.copy()
+    
+    # Take log of first three columns
+    newparams[:, :3] = np.log(newparams[:, :3])
+    
+    # Apply log to training parameters to get the range
+    log_params_train = params_train.copy()
+    log_params_train[:, :3] = np.log(log_params_train[:, :3])
+    
+    # Find min and max for each of the first 3 columns in training set
+    min_vals = np.min(log_params_train[:, :3], axis=0)
+    max_vals = np.max(log_params_train[:, :3], axis=0)
+    
+    # Apply linear transformation to map training range to [-1, 1]
+    # Formula: 2 * (x - min) / (max - min) - 1
+    for i in range(3):
+        if max_vals[i] != min_vals[i]:  # Avoid division by zero
+            newparams[:, i] = 2 * (newparams[:, i] - min_vals[i]) / (max_vals[i] - min_vals[i]) - 1
+        else:
+            newparams[:, i] = 0  # If min == max, set to 0 (middle of [-1, 1])
+    
     return newparams

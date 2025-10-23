@@ -767,33 +767,6 @@ class AutoEncoderEmulator:
 
         return ae_loss, ae_val_loss, loss, val_loss
 
-    def predict(self, params):
-        """
-        Predict a (set of) global signal(s) from astrophysical parameters.
-
-        Parameters
-        ----------
-        params : np.ndarray
-            The values of the astrophysical parameters. Must be in the order
-            given by the attrbiute par_labels. To predict a set of global
-            signals, input a 2d-array where each row correspond to a different
-            set of parameters.
-
-        Returns
-        -------
-        pred : np.ndarray
-           The predicted global signal(s).
-
-        """
-        transformed_params = pp.par_transform(params, self.par_train)
-        em_pred = self.emulator.predict(transformed_params)
-        decoded = self.autoencoder.decoder.predict(em_pred)
-        pred = pp.unpreproc(decoded, self.signal_train)
-        if pred.shape[0] == 1:
-            return pred[0, :]
-        else:
-            return pred
-
     def test_error(
         self, use_autoencoder=False, relative=True, flow=None, fhigh=None
     ):

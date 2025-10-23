@@ -39,9 +39,7 @@ def _gen_model(in_dim, hidden_dims, out_dim, activation_func, name=None):
         input_layer = tf.keras.Input(shape=(in_dim,))
         layers.append(input_layer)
     if len(hidden_dims):
-        for dim in hidden_dims:
-            layer = tf.keras.layers.Dense(dim, activation=activation_func)
-            layers.append(layer)
+        pass
     output_layer = tf.keras.layers.Dense(out_dim)
     layers.append(output_layer)
     model = tf.keras.Sequential(layers, name=name)

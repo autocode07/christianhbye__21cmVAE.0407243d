@@ -362,10 +362,6 @@ class DirectEmulator:
         X_val = pp.par_transform(self.par_val, self.par_train)
         y_train = pp.preproc(self.signal_train, self.signal_train)
         y_val = pp.preproc(self.signal_val, self.signal_train)
-
-        if verbose == "tqdm":
-            callbacks.append(TqdmCallback())
-            verbose = 0
         hist = self.emulator.fit(
             x=X_train,
             y=y_train,

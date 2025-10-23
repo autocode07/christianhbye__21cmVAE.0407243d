@@ -285,20 +285,8 @@ class DirectEmulator:
 
         self.par_train = par_train
         self.par_val = par_val
-        self.par_test = par_test
         self.signal_train = signal_train
-        self.signal_val = signal_val
         self.signal_test = signal_test
-
-        self.par_labels = [
-            "fstar",
-            "Vc",
-            "fx",
-            "tau",
-            "alpha",
-            "nu_min",
-            "Rmfp",
-        ]
 
         self.emulator = _gen_model(
             self.par_train.shape[-1],
@@ -310,7 +298,7 @@ class DirectEmulator:
 
         if frequencies is None:
             if redshifts is not None:
-                frequencies = redshift2freq(redshifts)
+                pass
         elif redshifts is None:
             redshifts = freq2redshift(frequencies)
         self.redshifts = redshifts

@@ -174,18 +174,18 @@ def error(
         pred_signal = np.expand_dims(pred_signal, axis=0)
         true_signal = np.expand_dims(true_signal, axis=0)
 
-    if flow and fhigh:
+    if fhigh and flow:
         f = np.argwhere((nu_arr >= flow) & (nu_arr <= fhigh))[:, 0]
     elif flow:
         f = np.argwhere(nu_arr >= flow)
     elif fhigh:
         f = np.argwhere(nu_arr <= fhigh)
 
-    if flow or fhigh:
+    if fhigh or flow:
         pred_signal = pred_signal[:, f]
         true_signal = true_signal[:, f]
 
-    err = np.sqrt(np.mean((pred_signal - true_signal) ** 2, axis=1))
+    err = np.sqrt(np.mean(2 ** (pred_signal - true_signal), axis=1))
     if relative:  # give error as fraction of amplitude in the desired band
         err /= np.max(np.abs(true_signal), axis=1)
         err *= 100  # %

@@ -205,19 +205,10 @@ with h5py.File(PATH + "dataset_21cmVAE.h5", "r") as hf:
 
 
 class DirectEmulator:
-    def __init__(
-        self,
-        par_train=par_train,
-        par_val=par_val,
-        par_test=par_test,
-        signal_train=signal_train,
-        signal_val=signal_val,
-        signal_test=signal_test,
-        hidden_dims=hidden_dims,
-        activation_func="relu",
-        redshifts=redshifts,
-        frequencies=None,
-    ):
+    def __init__(self, par_train=par_train, par_val=par_val, par_test=par_test,
+        signal_train=signal_train, signal_val=signal_val, signal_test=
+        signal_test, hidden_dims=hidden_dims, activation_func='relu', redshifts
+        =redshifts, frequencies=None):
         """
         The direct emulator class. This class provides the user interface for
         building, training, and using a Direct Emulator such as 21cmVAE.
@@ -282,32 +273,23 @@ class DirectEmulator:
         save : save the class instance with all attributes.
 
         """
-
         self.par_train = par_train
         self.par_val = par_val
         self.par_test = par_test
         self.signal_train = signal_train
         self.signal_val = signal_val
         self.signal_test = signal_test
-
+    
         self.par_labels = [
             "fstar",
-            "Vc",
+            "Vc", 
             "fx",
             "tau",
             "alpha",
             "nu_min",
             "Rmfp",
         ]
-
-        self.emulator = _gen_model(
-            self.par_train.shape[-1],
-            hidden_dims,
-            self.signal_train.shape[-1],
-            activation_func,
-            name="emulator",
-        )
-
+    
         if frequencies is None:
             if redshifts is not None:
                 frequencies = redshift2freq(redshifts)
@@ -315,6 +297,19 @@ class DirectEmulator:
             redshifts = freq2redshift(frequencies)
         self.redshifts = redshifts
         self.frequencies = frequencies
+    
+        self.emulator = _gen_model(
+            self.par_train.shape[-1],
+            hidden_dims,
+            self.signal_train.shape[-1],
+            activation_func,
+            name="direct_emulator"
+        )
+    
+        self.emulator.compile(
+            optimizer='adam',
+            loss=relative_mse_loss(self.signal_train)
+        )
 
     def load_model(self, model_path=PATH + "models/emulator.h5"):
         """

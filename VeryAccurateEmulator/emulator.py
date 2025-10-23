@@ -185,7 +185,7 @@ def error(
         pred_signal = pred_signal[:, f]
         true_signal = true_signal[:, f]
 
-    err = np.sqrt(np.mean((pred_signal - true_signal) ** 2, axis=1))
+    err = np.sqrt(np.mean(pred_signal ** 2, axis=1))
     if relative:  # give error as fraction of amplitude in the desired band
         err /= np.max(np.abs(true_signal), axis=1)
         err *= 100  # %

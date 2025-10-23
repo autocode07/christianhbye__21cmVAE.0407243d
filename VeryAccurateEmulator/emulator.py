@@ -205,6 +205,82 @@ with h5py.File(PATH + "dataset_21cmVAE.h5", "r") as hf:
 
 
 class DirectEmulator:
+
+    def test_error(self, relative=True, flow=None, fhigh=None):
+        """
+        Compute the error of the emulator for each signal in the test set.
+
+        Parameters
+        ----------
+        relative : bool
+            Whether to compute the error in % relative to the signal amplitude
+            (True) or in mK (False). Default : True.
+        flow : float or None
+            The lower bound of the frequency band to compute the error in.
+            Default : None.
+        fhigh : float or None
+            The upper bound of the frequency bnd to compute the error in.
+            Default : None.
+
+        Returns
+        -------
+        err : np.ndarray
+            The computed errors.
+
+        """
+        err = error(
+            self.signal_test,
+            self.predict(self.par_test),
+            relative=relative,
+            nu_arr=self.frequencies,
+            flow=flow,
+            fhigh=fhigh,
+        )
+        return err
+
+    def train(self, epochs, callbacks=[], verbose="tqdm"):
+        """
+        Train the emulator.
+
+        Parameters
+        ----------
+        epochs : int
+            Number of epochs to train for.
+        callbacks : list of tf.keras.callbacks.Callback
+            Callbacks to pass to the training loop. Default : []
+        verbose : 0, 1, 2, or "tqdm"
+            Verbosity mode. 0 = silent, 1 = progress bar, 2 = one line per
+            epoch, "tqdm" = use progress bar from tqdm. Default : "tqdm"
+
+        Returns
+        -------
+        loss : list of floats
+           Training set losses.
+        val_loss : list of floats
+           Validation set losses.
+
+        """
+        X_train = pp.par_transform(self.par_train, self.par_train)
+        X_val = pp.par_transform(self.par_val, self.par_train)
+        y_train = pp.preproc(self.signal_train, self.signal_train)
+        y_val = pp.preproc(self.signal_val, self.signal_train)
+
+        if verbose == "tqdm":
+            callbacks.append(TqdmCallback())
+            verbose = 0
+        hist = self.emulator.fit(
+            x=X_train,
+            y=y_train,
+            batch_size=256,
+            epochs=epochs,
+            validation_data=(X_val, y_val),
+            validation_batch_size=256,
+            callbacks=callbacks,
+            verbose=verbose,
+        )
+        loss = hist.history["loss"]
+        val_loss = hist.history["val_loss"]
+        return loss, val_loss
     def __init__(
         self,
         par_train=par_train,
@@ -336,50 +412,6 @@ class DirectEmulator:
             model_path, custom_objects=custom_obj
         )
 
-    def train(self, epochs, callbacks=[], verbose="tqdm"):
-        """
-        Train the emulator.
-
-        Parameters
-        ----------
-        epochs : int
-            Number of epochs to train for.
-        callbacks : list of tf.keras.callbacks.Callback
-            Callbacks to pass to the training loop. Default : []
-        verbose : 0, 1, 2, or "tqdm"
-            Verbosity mode. 0 = silent, 1 = progress bar, 2 = one line per
-            epoch, "tqdm" = use progress bar from tqdm. Default : "tqdm"
-
-        Returns
-        -------
-        loss : list of floats
-           Training set losses.
-        val_loss : list of floats
-           Validation set losses.
-
-        """
-        X_train = pp.par_transform(self.par_train, self.par_train)
-        X_val = pp.par_transform(self.par_val, self.par_train)
-        y_train = pp.preproc(self.signal_train, self.signal_train)
-        y_val = pp.preproc(self.signal_val, self.signal_train)
-
-        if verbose == "tqdm":
-            callbacks.append(TqdmCallback())
-            verbose = 0
-        hist = self.emulator.fit(
-            x=X_train,
-            y=y_train,
-            batch_size=256,
-            epochs=epochs,
-            validation_data=(X_val, y_val),
-            validation_batch_size=256,
-            callbacks=callbacks,
-            verbose=verbose,
-        )
-        loss = hist.history["loss"]
-        val_loss = hist.history["val_loss"]
-        return loss, val_loss
-
     def predict(self, params):
         """
         Predict a (set of) global signal(s) from astrophysical parameters.
@@ -405,38 +437,6 @@ class DirectEmulator:
             return pred[0, :]
         else:
             return pred
-
-    def test_error(self, relative=True, flow=None, fhigh=None):
-        """
-        Compute the error of the emulator for each signal in the test set.
-
-        Parameters
-        ----------
-        relative : bool
-            Whether to compute the error in % relative to the signal amplitude
-            (True) or in mK (False). Default : True.
-        flow : float or None
-            The lower bound of the frequency band to compute the error in.
-            Default : None.
-        fhigh : float or None
-            The upper bound of the frequency bnd to compute the error in.
-            Default : None.
-
-        Returns
-        -------
-        err : np.ndarray
-            The computed errors.
-
-        """
-        err = error(
-            self.signal_test,
-            self.predict(self.par_test),
-            relative=relative,
-            nu_arr=self.frequencies,
-            flow=flow,
-            fhigh=fhigh,
-        )
-        return err
 
     def save(self):
         raise NotImplementedError("Not implemented yet.")

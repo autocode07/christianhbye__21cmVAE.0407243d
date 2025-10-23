@@ -526,6 +526,35 @@ em_hidden_dims = [352, 352, 352, 224]
 
 
 class AutoEncoderEmulator:
+
+    AE_PATH = PATH + "models/autoencoder_based_emulator/"
+
+    def predict(self, params):
+        """
+        Predict a (set of) global signal(s) from astrophysical parameters.
+
+        Parameters
+        ----------
+        params : np.ndarray
+            The values of the astrophysical parameters. Must be in the order
+            given by the attrbiute par_labels. To predict a set of global
+            signals, input a 2d-array where each row correspond to a different
+            set of parameters.
+
+        Returns
+        -------
+        pred : np.ndarray
+           The predicted global signal(s).
+
+        """
+        transformed_params = pp.par_transform(params, self.par_train)
+        em_pred = self.emulator.predict(transformed_params)
+        decoded = self.autoencoder.decoder.predict(em_pred)
+        pred = pp.unpreproc(decoded, self.signal_train)
+        if pred.shape[0] == 1:
+            return pred[0, :]
+        else:
+            return pred
     def __init__(
         self,
         par_train=par_train,
@@ -662,42 +691,6 @@ class AutoEncoderEmulator:
             name="ae_emualtor",
         )
 
-    AE_PATH = PATH + "models/autoencoder_based_emulator/"
-
-    def load_model(
-        self,
-        emulator_path=AE_PATH + "ae_emulator.h5",
-        encoder_path=AE_PATH + "encoder.h5",
-        decoder_path=AE_PATH + "decoder.h5",
-    ):
-        """
-        Load a saved model. Default parameters are the paths to the models used
-        in Appendix A of the paper.
-
-        Parameters
-        ----------
-        emulator_path : str
-            The path to the saved emulator.
-        encoder_path : str
-            The path to the saved encoder.
-        decoder_path : str
-            The path to the saved decoder.
-
-        Raises
-        ------
-        IOError : if model_path does not point to a valid model.
-
-        """
-        self.emulator = tf.keras.models.load_model(emulator_path)
-        encoder = tf.keras.models.load_model(encoder_path)
-        decoder = tf.keras.models.load_model(decoder_path)
-        autoencoder = AutoEncoder(signal_train=self.signal_train)
-        autoencoder.encoder = encoder
-        autoencoder.decoder = decoder
-        # build autoencoder by calling it on a batch of data
-        _ = autoencoder(pp.preproc(self.signal_test, self.signal_train))
-        self.autoencoder = autoencoder
-
     def train(self, epochs, ae_callbacks=[], em_callbacks=[], verbose="tqdm"):
         """
         Train the autoencoder and the emulator.
@@ -767,33 +760,6 @@ class AutoEncoderEmulator:
 
         return ae_loss, ae_val_loss, loss, val_loss
 
-    def predict(self, params):
-        """
-        Predict a (set of) global signal(s) from astrophysical parameters.
-
-        Parameters
-        ----------
-        params : np.ndarray
-            The values of the astrophysical parameters. Must be in the order
-            given by the attrbiute par_labels. To predict a set of global
-            signals, input a 2d-array where each row correspond to a different
-            set of parameters.
-
-        Returns
-        -------
-        pred : np.ndarray
-           The predicted global signal(s).
-
-        """
-        transformed_params = pp.par_transform(params, self.par_train)
-        em_pred = self.emulator.predict(transformed_params)
-        decoded = self.autoencoder.decoder.predict(em_pred)
-        pred = pp.unpreproc(decoded, self.signal_train)
-        if pred.shape[0] == 1:
-            return pred[0, :]
-        else:
-            return pred
-
     def test_error(
         self, use_autoencoder=False, relative=True, flow=None, fhigh=None
     ):
@@ -840,3 +806,37 @@ class AutoEncoderEmulator:
             fhigh=fhigh,
         )
         return err
+
+    def load_model(
+        self,
+        emulator_path=AE_PATH + "ae_emulator.h5",
+        encoder_path=AE_PATH + "encoder.h5",
+        decoder_path=AE_PATH + "decoder.h5",
+    ):
+        """
+        Load a saved model. Default parameters are the paths to the models used
+        in Appendix A of the paper.
+
+        Parameters
+        ----------
+        emulator_path : str
+            The path to the saved emulator.
+        encoder_path : str
+            The path to the saved encoder.
+        decoder_path : str
+            The path to the saved decoder.
+
+        Raises
+        ------
+        IOError : if model_path does not point to a valid model.
+
+        """
+        self.emulator = tf.keras.models.load_model(emulator_path)
+        encoder = tf.keras.models.load_model(encoder_path)
+        decoder = tf.keras.models.load_model(decoder_path)
+        autoencoder = AutoEncoder(signal_train=self.signal_train)
+        autoencoder.encoder = encoder
+        autoencoder.decoder = decoder
+        # build autoencoder by calling it on a batch of data
+        _ = autoencoder(pp.preproc(self.signal_test, self.signal_train))
+        self.autoencoder = autoencoder
